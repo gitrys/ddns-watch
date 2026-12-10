@@ -3,6 +3,14 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions: [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- If IPv6 (or IPv4) is missing while the other works, the warning is logged once, not on every run.
+  Further runs log it at debug level, which the IPv4 check leaves out of the journal; a notice says
+  when the address is back ("IPv6 is back: ... (missing since ...)"). Found in live use: a day
+  without IPv6 left about 1000 identical warnings from the IPv4 check.
+
 ## [1.9.0] - 2026-11-24
 
 Faster recovery after a power cut, found in live use: the first update at boot failed because the

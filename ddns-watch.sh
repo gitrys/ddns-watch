@@ -820,6 +820,35 @@ update_once() {
     ) 9>"$LOCKFILE"
 }
 
+# note_missing FAMILY ADDRESS WANTED MESSAGE: one address family is missing while the other works.
+# Warns once when it goes missing, not on every run: an IPv6 outage of a day otherwise leaves a
+# warning per IPv4 timer run (about 1400). Later runs log it at debug level, and when the address
+# is back, one notice says so. The marker lives in STATE_DIR, shared by the watcher and the timer;
+# if it cannot be written, every run warns as before. WANTED is empty if RECORDS does not publish
+# this family (the marker is then dropped).
+note_missing() {
+    local family="$1" addr="$2" wanted="$3" msg="$4" mark="$STATE_DIR/missing-${1,,}" since=""
+    if [[ -z "$wanted" ]]; then
+        rm -f "$mark"
+        return 0
+    fi
+    [[ -f "$mark" ]] && since=$(< "$mark")
+    [[ "$since" =~ ^[0-9]+$ ]] || since=""
+    if [[ -n "$addr" ]]; then
+        if [[ -e "$mark" ]]; then
+            rm -f "$mark"
+            say_notice "$family is back: $addr${since:+ (missing since $(date -d "@$since" '+%F %R'))}"
+        fi
+        return 0
+    fi
+    if [[ -n "$since" ]]; then
+        say_debug "$msg (since $(date -d "@$since" '+%F %R'))"
+    else
+        warn "$msg"
+        date +%s > "$mark" 2>/dev/null || true
+    fi
+}
+
 _update_once_locked() {
     load_secrets
     load_state
@@ -840,8 +869,10 @@ _update_once_locked() {
         fi
         return 1
     fi
-    [[ -n "$ipv4" || "$RECORDS" == AAAA ]] || warn "no public IPv4 (source: $IPV4_SOURCE); continuing with IPv6 only"
-    [[ -n "$ipv6" || "$RECORDS" == A ]] || warn "no stable global IPv6 on $IFACE; continuing with IPv4 only"
+    note_missing IPv4 "$ipv4" "$([[ "$RECORDS" == AAAA ]] || echo yes)" \
+        "no public IPv4 (source: $IPV4_SOURCE); continuing with IPv6 only"
+    note_missing IPv6 "$ipv6" "$([[ "$RECORDS" == A ]] || echo yes)" \
+        "no stable global IPv6 on $IFACE; continuing with IPv4 only"
 
     local now why="" fprint verify_every
     now=$(date +%s)

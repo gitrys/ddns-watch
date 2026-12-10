@@ -803,6 +803,34 @@ OUT=$(CREDENTIALS_DIRECTORY="$D/svc-creds" DDNS_CONFIG_DIR="$D/etc" DDNS_STATE_D
     timeout 30 "$ROOT/ddns-watch.sh" run 2>&1); RC=$?
 expect "  ... and the service explains what to do" has "the service was not given this secret"
 
+echo "== one address family missing: warned once, not every run"
+mock_reset; new_case netcup
+run
+DDNS_TEST_IPV6=none run_journal
+expect "IPv6 gone -> one warning" eval '[[ "$OUT" == *"<4>WARN: no stable global IPv6 on lo"* && -f "$D/state/missing-ipv6" ]]'
+DDNS_TEST_IPV6=none run_journal
+expect "  ... next run: debug only, with the time it went missing" eval '[[ "$OUT" == *"<7>no stable global IPv6 on lo; continuing with IPv4 only (since "* && "$OUT" != *WARN* ]]'
+run_journal
+expect "  ... IPv6 back -> one notice, marker removed" eval '[[ "$OUT" == *"<5>IPv6 is back: 2001:db8::7 (missing since "* && ! -e "$D/state/missing-ipv6" ]]'
+run_journal
+expect "  ... and no second notice" eval '[[ "$OUT" != *"is back"* ]]'
+DDNS_TEST_IPV4=none run
+DDNS_TEST_IPV4=none run
+expect "IPv4 gone: also warned only once" eval '[[ "$OUT" != *WARN* && -f "$D/state/missing-ipv4" ]]'
+run
+expect "  ... back -> notice" has "IPv4 is back: 203.0.113.7"
+echo 'RECORDS=A' >> "$D/etc/config"
+date +%s > "$D/state/missing-ipv6"
+DDNS_TEST_IPV6=none run
+expect "RECORDS=A: no IPv6 warning, stale marker dropped" eval '[[ "$OUT" != *"global IPv6"* && "$OUT" != *"is back"* && ! -e "$D/state/missing-ipv6" ]]'
+mock_reset; new_case netcup
+run
+chmod 500 "$D/state"   # marker cannot be written
+DDNS_TEST_IPV6=none run
+DDNS_TEST_IPV6=none run
+chmod 700 "$D/state"
+expect "state dir not writable -> warns every run, as before" has "WARN: no stable global IPv6"
+
 echo "== update notice"
 # A release build (this checkout is "-dev", which never checks): same script, version stamped.
 # run_stamped: "ddns-watch run" with that build.
