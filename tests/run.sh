@@ -830,6 +830,7 @@ DDNS_TEST_IPV6=none run
 DDNS_TEST_IPV6=none run
 chmod 700 "$D/state"
 expect "state dir not writable -> warns every run, as before" has "WARN: no stable global IPv6"
+expect "  ... says why, no bash error" eval '[[ "$OUT" == *"cannot write $D/state/missing-ipv6"* && "$OUT" != *"Permission denied"* ]]'
 
 echo "== update notice"
 # A release build (this checkout is "-dev", which never checks): same script, version stamped.

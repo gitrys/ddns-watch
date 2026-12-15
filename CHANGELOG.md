@@ -9,7 +9,8 @@ versions: [Semantic Versioning](https://semver.org/).
 - If IPv6 (or IPv4) is missing while the other works, the warning is logged once, not on every run.
   Further runs log it at debug level, which the IPv4 check leaves out of the journal; a notice says
   when the address is back ("IPv6 is back: ... (missing since ...)"). Found in live use: a day
-  without IPv6 left about 1000 identical warnings from the IPv4 check.
+  without IPv6 left about 1000 identical warnings from the IPv4 check. If the state folder is not
+  writable, every run warns as before and says so.
 
 ## [1.9.0] - 2026-11-24
 
