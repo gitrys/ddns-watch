@@ -3,7 +3,9 @@
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versions: [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-16
+
+A quieter journal when IPv6 (or IPv4) goes missing, found in live use.
 
 ### Changed
 - If IPv6 (or IPv4) is missing while the other works, the warning is logged once, not on every run.
